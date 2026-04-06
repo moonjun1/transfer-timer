@@ -5,6 +5,9 @@ import RouteSelector from "@/components/RouteSelector";
 import StopSelector from "@/components/StopSelector";
 import TimerCard from "@/components/TimerCard";
 import TransferJudge from "@/components/TransferJudge";
+import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 
 interface Route {
   rteId: string;
@@ -121,6 +124,8 @@ export default function Home() {
         <p className="mt-2 text-lg text-gray-500">환승 타이머</p>
       </header>
 
+      <Separator />
+
       {/* 노선 선택 */}
       <div className="grid grid-cols-2 gap-4">
         <RouteSelector
@@ -146,6 +151,8 @@ export default function Home() {
         onSelect={setSelectedStopId}
         loading={stopsLoading}
       />
+
+      <Separator />
 
       {/* 타이머 카드 */}
       {(rteIdA || rteIdB) && selectedStopId && (
@@ -179,13 +186,14 @@ export default function Home() {
       {/* 새로고침 / 상태 */}
       {rteIdA && rteIdB && selectedStopId && (
         <div className="flex flex-col items-center gap-2">
-          <button
+          <Button
             onClick={fetchRealtime}
             disabled={realtimeLoading}
-            className="rounded-full bg-gray-900 px-8 py-3 text-lg font-semibold text-white shadow-lg transition-all hover:bg-gray-700 active:scale-95 disabled:opacity-50"
+            size="lg"
+            className="rounded-full px-8 py-3 text-lg font-semibold shadow-lg"
           >
             {realtimeLoading ? "조회 중..." : "🔄 새로고침"}
-          </button>
+          </Button>
           {lastRefresh && (
             <p className="text-sm text-gray-400">
               마지막 업데이트:{" "}
@@ -198,14 +206,16 @@ export default function Home() {
 
       {/* 안내 */}
       {(!rteIdA || !rteIdB || !selectedStopId) && (
-        <div className="rounded-2xl bg-white p-6 text-center shadow-sm">
-          <p className="text-lg text-gray-600">
-            버스 A, B 노선과 환승 정류소를 선택하면
-          </p>
-          <p className="text-lg text-gray-600">
-            실시간 도착 예측을 시작합니다.
-          </p>
-        </div>
+        <Card className="border-0 shadow-sm">
+          <CardContent className="py-6 text-center">
+            <p className="text-lg text-gray-600">
+              버스 A, B 노선과 환승 정류소를 선택하면
+            </p>
+            <p className="text-lg text-gray-600">
+              실시간 도착 예측을 시작합니다.
+            </p>
+          </CardContent>
+        </Card>
       )}
     </div>
   );

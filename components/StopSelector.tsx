@@ -1,5 +1,13 @@
 "use client";
 
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
 interface Stop {
   stpId: string;
   stpNm: string;
@@ -24,21 +32,28 @@ export default function StopSelector({
       <label className="text-sm font-semibold text-gray-600">
         환승 정류소
       </label>
-      <select
-        className="w-full rounded-xl border-2 border-gray-200 bg-white px-4 py-3 text-lg font-medium text-gray-800 shadow-sm transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
-        value={selectedStopId}
-        onChange={(e) => onSelect(e.target.value)}
+      <Select
+        value={selectedStopId || null}
+        onValueChange={(value) => onSelect(value as string)}
         disabled={loading || stops.length === 0}
       >
-        <option value="">
-          {stops.length === 0 ? "노선을 먼저 선택하세요" : "정류소를 선택하세요"}
-        </option>
-        {stops.map((stop) => (
-          <option key={stop.stpId} value={stop.stpId}>
-            {stop.stpNm} (#{stop.stpSqno})
-          </option>
-        ))}
-      </select>
+        <SelectTrigger className="w-full h-12 text-base font-medium">
+          <SelectValue
+            placeholder={
+              stops.length === 0
+                ? "노선을 먼저 선택하세요"
+                : "정류소를 선택하세요"
+            }
+          />
+        </SelectTrigger>
+        <SelectContent>
+          {stops.map((stop) => (
+            <SelectItem key={stop.stpId} value={stop.stpId}>
+              {stop.stpNm} (#{stop.stpSqno})
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       {loading && (
         <p className="text-sm text-gray-400 animate-pulse">
           정류소 불러오는 중...

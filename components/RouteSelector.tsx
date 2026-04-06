@@ -1,5 +1,13 @@
 "use client";
 
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
 interface Route {
   rteId: string;
   rteNo: string;
@@ -26,19 +34,22 @@ export default function RouteSelector({
   return (
     <div className="flex flex-col gap-2">
       <label className="text-sm font-semibold text-gray-600">{label}</label>
-      <select
-        className="w-full rounded-xl border-2 border-gray-200 bg-white px-4 py-3 text-lg font-medium text-gray-800 shadow-sm transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
-        value={selectedRouteId}
-        onChange={(e) => onSelect(e.target.value)}
+      <Select
+        value={selectedRouteId || null}
+        onValueChange={(value) => onSelect(value as string)}
         disabled={loading}
       >
-        <option value="">노선을 선택하세요</option>
-        {routes.map((route) => (
-          <option key={route.rteId} value={route.rteId}>
-            {route.rteNo}번 ({route.stpnt} → {route.edpnt})
-          </option>
-        ))}
-      </select>
+        <SelectTrigger className="w-full h-12 text-base font-medium">
+          <SelectValue placeholder="노선을 선택하세요" />
+        </SelectTrigger>
+        <SelectContent>
+          {routes.map((route) => (
+            <SelectItem key={route.rteId} value={route.rteId}>
+              {route.rteNo}번 ({route.stpnt} → {route.edpnt})
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
       {loading && (
         <p className="text-sm text-gray-400 animate-pulse">
           노선 목록 불러오는 중...

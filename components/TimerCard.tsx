@@ -1,5 +1,7 @@
 "use client";
 
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+
 interface TimerCardProps {
   label: string;
   rteNo: string;
@@ -39,28 +41,34 @@ export default function TimerCard({
   const noData = etaSeconds === null;
 
   return (
-    <div
-      className={`flex flex-1 flex-col items-center justify-center rounded-3xl p-6 text-white shadow-xl ring-4 ${colors.bg} ${colors.ring} min-h-[200px]`}
+    <Card
+      className={`flex flex-1 flex-col items-center justify-center text-white shadow-xl ring-4 ${colors.bg} ${colors.ring} min-h-[200px] border-0 p-0`}
     >
-      <p className="mb-1 text-sm font-medium opacity-80">{label}</p>
-      <p className="mb-4 text-2xl font-bold">{rteNo}번</p>
+      <CardHeader className="items-center pb-0">
+        <p className="text-sm font-medium opacity-80">{label}</p>
+        <CardTitle className="text-2xl font-bold text-white">
+          {rteNo}번
+        </CardTitle>
+      </CardHeader>
 
-      {noData ? (
-        <div className="text-center">
-          <p className="text-lg opacity-90">버스 운행 정보를</p>
-          <p className="text-lg opacity-90">기다리는 중...</p>
-          <div className="mt-3 h-2 w-16 animate-pulse rounded-full bg-white/30" />
-        </div>
-      ) : (
-        <>
-          <p className="text-5xl font-extrabold tabular-nums tracking-tight">
-            {formatTime(etaSeconds)}
-          </p>
-          <p className="mt-2 text-sm opacity-80">
-            {isStopped ? "정류소 정차 중" : `약 ${distanceM}m 거리`}
-          </p>
-        </>
-      )}
-    </div>
+      <CardContent className="flex flex-col items-center">
+        {noData ? (
+          <div className="text-center">
+            <p className="text-lg opacity-90">버스 운행 정보를</p>
+            <p className="text-lg opacity-90">기다리는 중...</p>
+            <div className="mt-3 h-2 w-16 animate-pulse rounded-full bg-white/30" />
+          </div>
+        ) : (
+          <>
+            <p className="text-5xl font-extrabold tabular-nums tracking-tight">
+              {formatTime(etaSeconds)}
+            </p>
+            <p className="mt-2 text-sm opacity-80">
+              {isStopped ? "정류소 정차 중" : `약 ${distanceM}m 거리`}
+            </p>
+          </>
+        )}
+      </CardContent>
+    </Card>
   );
 }
