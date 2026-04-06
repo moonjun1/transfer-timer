@@ -94,12 +94,12 @@ export async function fetchStops(
   return items.map((item: unknown) => {
     const i = item as Record<string, unknown>;
     return {
-      stpId: String(i.stpId ?? ""),
-      stpNm: String(i.stpNm ?? ""),
-      lat: Number(i.lat ?? 0),
-      lon: Number(i.lon ?? 0),
-      stpSqno: Number(i.stpSqno ?? 0),
-      udDir: String(i.udDir ?? ""),
+      stpId: String(i.bstaId ?? ""),
+      stpNm: String(i.bstaNm ?? ""),
+      lat: Number(i.bstaLat ?? 0),
+      lon: Number(i.bstaLot ?? 0),
+      stpSqno: Number(i.bstaSn ?? 0),
+      udDir: String(i.drcGbnCd ?? ""),
     };
   });
 }
@@ -120,11 +120,11 @@ export async function fetchBusLocations(
   return items.map((item: unknown) => {
     const i = item as Record<string, unknown>;
     return {
-      vhcNo: String(i.vhcNo ?? ""),
+      vhcNo: String(i.vhclNo ?? ""),
       lat: Number(i.lat ?? 0),
-      lon: Number(i.lon ?? 0),
-      dirAngle: Number(i.dirAngle ?? 0),
-      spd: Number(i.spd ?? 0),
+      lon: Number(i.lot ?? 0),
+      dirAngle: Number(i.oprDrct ?? 0),
+      spd: Number(i.oprSpd ?? 0),
     };
   });
 }
