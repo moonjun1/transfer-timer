@@ -10,6 +10,8 @@ interface BusArrivalInfo {
   speedKmh: number;
   etaSeconds: number;
   isStopped: boolean;
+  lat: number;
+  lon: number;
 }
 
 function findNearestBus(
@@ -38,6 +40,8 @@ function findNearestBus(
         speedKmh: bus.spd,
         etaSeconds: Math.round(dist / speedMs),
         isStopped,
+        lat: bus.lat,
+        lon: bus.lon,
       };
     }
   }
@@ -94,6 +98,8 @@ export async function GET(request: Request) {
         transferWalkSeconds,
         transferMarginSeconds,
         stopName: targetStopB.stpNm,
+        stopLat: targetStopB.lat,
+        stopLon: targetStopB.lon,
       });
     }
 
@@ -112,6 +118,8 @@ export async function GET(request: Request) {
       transferWalkSeconds,
       transferMarginSeconds,
       stopName: targetStop.stpNm,
+      stopLat: targetStop.lat,
+      stopLon: targetStop.lon,
     });
   } catch (error) {
     console.error("Realtime API error:", error);

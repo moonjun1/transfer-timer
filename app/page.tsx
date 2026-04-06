@@ -1,13 +1,17 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import dynamic from "next/dynamic";
 import RouteSelector from "@/components/RouteSelector";
 import StopSelector from "@/components/StopSelector";
 import TimerCard from "@/components/TimerCard";
 import TransferJudge from "@/components/TransferJudge";
+import UsageGuide from "@/components/UsageGuide";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+
+// SSR 방지: Leaflet은 window 객체에 의존
+const BusMap = dynamic(() => import("@/components/BusMap"), { ssr: false });
 
 interface Route {
   rteId: string;
@@ -31,6 +35,8 @@ interface BusArrival {
   speedKmh: number;
   etaSeconds: number;
   isStopped: boolean;
+  lat: number;
+  lon: number;
 }
 
 interface RealtimeData {
@@ -38,6 +44,8 @@ interface RealtimeData {
   busB: BusArrival | null;
   transferMarginSeconds: number | null;
   stopName: string;
+  stopLat: number;
+  stopLon: number;
 }
 
 export default function Home() {
@@ -114,6 +122,8 @@ export default function Home() {
     return () => clearInterval(interval);
   }, [rteIdA, rteIdB, selectedStopId, fetchRealtime]);
 
+  const allSelected = !!rteIdA && !!rteIdB && !!selectedStopId;
+
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col gap-6 px-4 py-8">
       {/* 타이틀 */}
@@ -155,7 +165,7 @@ export default function Home() {
       <Separator />
 
       {/* 타이머 카드 */}
-      {(rteIdA || rteIdB) && selectedStopId && (
+      {allSelected && (
         <div className="grid grid-cols-2 gap-4">
           <TimerCard
             label="버스 A"
@@ -177,14 +187,51 @@ export default function Home() {
       )}
 
       {/* 환승 판정 */}
-      {rteIdA && rteIdB && selectedStopId && (
+      {allSelected && (
         <TransferJudge
           marginSeconds={realtime?.transferMarginSeconds ?? null}
         />
       )}
 
+      {/* 버스 위치 미니 지도 */}
+      {allSelected && realtime && (
+        <BusMap
+          busA={
+            realtime.busA
+              ? {
+                  lat: realtime.busA.lat,
+                  lon: realtime.busA.lon,
+                  rteNo: realtime.busA.rteNo,
+                  vhcNo: realtime.busA.vhcNo,
+                  etaSeconds: realtime.busA.etaSeconds,
+                }
+              : null
+          }
+          busB={
+            realtime.busB
+              ? {
+                  lat: realtime.busB.lat,
+                  lon: realtime.busB.lon,
+                  rteNo: realtime.busB.rteNo,
+                  vhcNo: realtime.busB.vhcNo,
+                  etaSeconds: realtime.busB.etaSeconds,
+                }
+              : null
+          }
+          stop={
+            realtime.stopLat
+              ? {
+                  lat: realtime.stopLat,
+                  lon: realtime.stopLon,
+                  name: realtime.stopName,
+                }
+              : null
+          }
+        />
+      )}
+
       {/* 새로고침 / 상태 */}
-      {rteIdA && rteIdB && selectedStopId && (
+      {allSelected && (
         <div className="flex flex-col items-center gap-2">
           <Button
             onClick={fetchRealtime}
@@ -204,18 +251,13 @@ export default function Home() {
         </div>
       )}
 
-      {/* 안내 */}
-      {(!rteIdA || !rteIdB || !selectedStopId) && (
-        <Card className="border-0 shadow-sm">
-          <CardContent className="py-6 text-center">
-            <p className="text-lg text-gray-600">
-              버스 A, B 노선과 환승 정류소를 선택하면
-            </p>
-            <p className="text-lg text-gray-600">
-              실시간 도착 예측을 시작합니다.
-            </p>
-          </CardContent>
-        </Card>
+      {/* 사용 가이드 (아직 전체 선택이 안 된 경우) */}
+      {!allSelected && (
+        <UsageGuide
+          hasRouteA={!!rteIdA}
+          hasRouteB={!!rteIdB}
+          hasStop={!!selectedStopId}
+        />
       )}
     </div>
   );

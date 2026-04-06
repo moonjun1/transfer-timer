@@ -33,6 +33,7 @@ export default function TransferJudge({ marginSeconds }: TransferJudgeProps) {
   let bgClass: string;
   let textClass: string;
   let badgeVariant: "default" | "secondary" | "destructive" | "outline";
+  let animationClass: string;
 
   if (marginSeconds > 120) {
     emoji = "🟢";
@@ -40,22 +41,25 @@ export default function TransferJudge({ marginSeconds }: TransferJudgeProps) {
     bgClass = "bg-green-50 border-green-200";
     textClass = "text-green-700";
     badgeVariant = "default";
+    animationClass = "transfer-safe";
   } else if (marginSeconds >= 30) {
     emoji = "🟡";
     message = "서두르세요!";
     bgClass = "bg-yellow-50 border-yellow-200";
     textClass = "text-yellow-700";
     badgeVariant = "secondary";
+    animationClass = "transfer-warning";
   } else {
     emoji = "🔴";
     message = "놓칠 수 있어요";
     bgClass = "bg-red-50 border-red-200";
     textClass = "text-red-700";
     badgeVariant = "destructive";
+    animationClass = "transfer-danger";
   }
 
   return (
-    <Card className={`border-2 shadow-lg ${bgClass}`}>
+    <Card className={`border-2 shadow-lg ${bgClass} ${animationClass}`}>
       <CardContent className="py-8 text-center">
         <p className="mb-2 text-5xl">{emoji}</p>
         <p className={`text-3xl font-extrabold ${textClass}`}>
