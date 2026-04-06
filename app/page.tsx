@@ -1,17 +1,24 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
 import RouteSelector from "@/components/RouteSelector";
 import StopSelector from "@/components/StopSelector";
 import TimerCard from "@/components/TimerCard";
 import TransferJudge from "@/components/TransferJudge";
 import UsageGuide from "@/components/UsageGuide";
+import RecentSearches, {
+  saveRecentSearch,
+  type RecentSearch,
+} from "@/components/RecentSearches";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
+import { RefreshCwIcon } from "lucide-react";
 
 // SSR 방지: Leaflet은 window 객체에 의존
 const BusMap = dynamic(() => import("@/components/BusMap"), { ssr: false });
+
+const REFRESH_INTERVAL = 15; // seconds
 
 interface Route {
   rteId: string;
@@ -62,9 +69,12 @@ export default function Home() {
   const [realtime, setRealtime] = useState<RealtimeData | null>(null);
   const [realtimeLoading, setRealtimeLoading] = useState(false);
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
+  const [countdown, setCountdown] = useState(REFRESH_INTERVAL);
+  const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const selectedRouteA = routes.find((r) => r.rteId === rteIdA);
   const selectedRouteB = routes.find((r) => r.rteId === rteIdB);
+  const selectedStop = stopsA.find((s) => s.stpId === selectedStopId);
 
   // 노선 목록 로드
   useEffect(() => {
@@ -107,22 +117,84 @@ export default function Home() {
         if (!data.error) {
           setRealtime(data);
           setLastRefresh(new Date());
+          setCountdown(REFRESH_INTERVAL);
+
+          // 최근 검색 저장
+          const stopName =
+            selectedStop?.stpNm ?? data.stopName ?? "정류소";
+          saveRecentSearch({
+            rteIdA,
+            rteNoA,
+            rteIdB,
+            rteNoB,
+            stopId: selectedStopId,
+            stopName,
+          });
         }
       })
       .catch(() => {})
       .finally(() => setRealtimeLoading(false));
-  }, [rteIdA, rteIdB, selectedStopId, selectedRouteA, selectedRouteB]);
+  }, [rteIdA, rteIdB, selectedStopId, selectedRouteA, selectedRouteB, selectedStop]);
 
-  // 자동 새로고침 (15초)
+  // 자동 새로고침 (15초) + 카운트다운
   useEffect(() => {
     if (!rteIdA || !rteIdB || !selectedStopId) return;
 
     fetchRealtime();
-    const interval = setInterval(fetchRealtime, 15000);
-    return () => clearInterval(interval);
+
+    // 카운트다운 타이머 (1초마다)
+    countdownRef.current = setInterval(() => {
+      setCountdown((prev) => {
+        if (prev <= 1) {
+          return REFRESH_INTERVAL;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    // 실시간 데이터 갱신 (15초마다)
+    const refreshInterval = setInterval(() => {
+      fetchRealtime();
+    }, REFRESH_INTERVAL * 1000);
+
+    return () => {
+      if (countdownRef.current) clearInterval(countdownRef.current);
+      clearInterval(refreshInterval);
+    };
   }, [rteIdA, rteIdB, selectedStopId, fetchRealtime]);
 
+  // 수동 새로고침
+  const handleManualRefresh = () => {
+    setCountdown(REFRESH_INTERVAL);
+    fetchRealtime();
+  };
+
+  // 최근 검색 선택
+  const handleRecentSelect = (search: RecentSearch) => {
+    setRteIdA(search.rteIdA);
+    setRteIdB(search.rteIdB);
+    // stopId는 stopsA 로드 후에 세팅해야 하므로 약간의 딜레이 후
+    setTimeout(() => {
+      setSelectedStopId(search.stopId);
+    }, 500);
+  };
+
   const allSelected = !!rteIdA && !!rteIdB && !!selectedStopId;
+  const currentSearchKey = allSelected
+    ? `${rteIdA}-${rteIdB}-${selectedStopId}`
+    : undefined;
+
+  // 수집 시간 포맷
+  const collectedTimeStr = lastRefresh
+    ? lastRefresh.toLocaleTimeString("ko-KR", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      })
+    : null;
+
+  // 카운트다운 프로그레스 (0~1)
+  const countdownProgress = countdown / REFRESH_INTERVAL;
 
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col gap-6 px-4 py-8">
@@ -133,6 +205,12 @@ export default function Home() {
         </h1>
         <p className="mt-2 text-lg text-gray-500">환승 타이머</p>
       </header>
+
+      {/* 최근 검색 */}
+      <RecentSearches
+        onSelect={handleRecentSelect}
+        currentKey={currentSearchKey}
+      />
 
       <Separator />
 
@@ -173,7 +251,9 @@ export default function Home() {
             etaSeconds={realtime?.busA?.etaSeconds ?? null}
             distanceM={realtime?.busA?.distanceM ?? null}
             isStopped={realtime?.busA?.isStopped ?? false}
+            speedKmh={realtime?.busA?.speedKmh ?? null}
             color="blue"
+            collectedAt={collectedTimeStr}
           />
           <TimerCard
             label="버스 B"
@@ -181,8 +261,23 @@ export default function Home() {
             etaSeconds={realtime?.busB?.etaSeconds ?? null}
             distanceM={realtime?.busB?.distanceM ?? null}
             isStopped={realtime?.busB?.isStopped ?? false}
+            speedKmh={realtime?.busB?.speedKmh ?? null}
             color="purple"
+            collectedAt={collectedTimeStr}
           />
+        </div>
+      )}
+
+      {/* 도착 예측 정확도 안내 */}
+      {allSelected && realtime && (
+        <div className="flex items-center justify-center gap-2 text-xs text-gray-400">
+          <span>📡 GPS 기반 예측 (오차 ±30초)</span>
+          {collectedTimeStr && (
+            <>
+              <span className="text-gray-300">|</span>
+              <span>{collectedTimeStr} 기준</span>
+            </>
+          )}
         </div>
       )}
 
@@ -230,22 +325,40 @@ export default function Home() {
         />
       )}
 
-      {/* 새로고침 / 상태 */}
+      {/* 새로고침 / 카운트다운 */}
       {allSelected && (
-        <div className="flex flex-col items-center gap-2">
+        <div className="flex flex-col items-center gap-3">
           <Button
-            onClick={fetchRealtime}
+            onClick={handleManualRefresh}
             disabled={realtimeLoading}
             size="lg"
-            className="rounded-full px-8 py-3 text-lg font-semibold shadow-lg"
+            className="rounded-full px-8 py-3 text-lg font-semibold shadow-lg gap-2"
           >
-            {realtimeLoading ? "조회 중..." : "🔄 새로고침"}
+            <RefreshCwIcon
+              className={`size-5 ${realtimeLoading ? "animate-spin" : ""}`}
+            />
+            {realtimeLoading ? "조회 중..." : "지금 갱신"}
           </Button>
+
+          {/* 카운트다운 프로그레스 */}
+          <div className="w-full max-w-xs">
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-xs text-gray-400">자동 갱신</span>
+              <span className="text-xs font-mono text-gray-500">
+                {countdown}초 후
+              </span>
+            </div>
+            <div className="h-1.5 w-full rounded-full bg-gray-200 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-blue-400 transition-all duration-1000 ease-linear"
+                style={{ width: `${countdownProgress * 100}%` }}
+              />
+            </div>
+          </div>
+
           {lastRefresh && (
-            <p className="text-sm text-gray-400">
-              마지막 업데이트:{" "}
-              {lastRefresh.toLocaleTimeString("ko-KR")}
-              <span className="ml-2">(15초마다 자동 갱신)</span>
+            <p className="text-xs text-gray-400">
+              마지막 업데이트: {lastRefresh.toLocaleTimeString("ko-KR")}
             </p>
           )}
         </div>
